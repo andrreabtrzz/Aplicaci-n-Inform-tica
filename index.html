@@ -1,0 +1,613 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Creador de Teselaciones - Andrea Beatriz Ticarat</title>
+    <style>
+        :root {
+            --bg-color: #1a1a2e;
+            --panel-bg: #16213e;
+            --text-color: #e94560;
+            --text-light: #ecf0f1;
+            --accent: #0f3460;
+            --accent-hover: #e94560;
+        }
+        body {
+            margin: 0; padding: 0; display: flex; height: 100vh;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color); color: var(--text-light);
+            overflow: hidden;
+        }
+        #sidebar {
+            width: 320px; background-color: var(--panel-bg); padding: 20px;
+            display: flex; flex-direction: column; gap: 12px;
+            box-shadow: 4px 0 15px rgba(0,0,0,0.8); z-index: 10;
+            overflow-y: auto; scrollbar-width: thin;
+        }
+        #canvas-container {
+            flex-grow: 1; position: relative; background-color: #ffffff;
+            overflow: hidden; cursor: crosshair;
+        }
+        canvas { display: block; width: 100%; height: 100%; }
+        h2 {
+            margin: 0 0 10px 0; font-size: 1.4em; text-align: center;
+            color: var(--text-color); border-bottom: 2px solid var(--text-color);
+            padding-bottom: 10px; text-transform: uppercase; letter-spacing: 1px;
+        }
+        .control-group {
+            display: flex; flex-direction: column; gap: 4px;
+            background: rgba(255,255,255,0.05); padding: 8px; border-radius: 6px;
+        }
+        label { font-size: 0.85em; font-weight: bold; color: #a2a8d3; }
+        select, input[type="range"] { width: 100%; padding: 6px; border-radius: 4px; border: none; outline: none; cursor: pointer; }
+        .color-row { display: flex; gap: 5px; }
+        input[type="color"] { flex: 1; height: 35px; padding: 0; border: none; cursor: pointer; border-radius: 4px; }
+        
+        #controlsBtn {
+            margin-top: 15px; display: flex; gap: 10px; flex-direction: column;
+        }
+        button {
+            background-color: var(--text-color); color: white; border: none;
+            padding: 12px; border-radius: 6px; cursor: pointer; font-weight: bold;
+            transition: all 0.3s; text-transform: uppercase; letter-spacing: 1px;
+        }
+        button:hover { background-color: #ff5c77; transform: translateY(-2px); }
+        
+        .interaction-text {
+            font-size: 0.8em; color: #a2a8d3; margin-top: 15px; text-align: center;
+            font-style: italic; font-family: 'Georgia', serif;
+        }
+
+        .author-tab {
+            margin-top: 15px; background: linear-gradient(135deg, var(--accent), var(--text-color));
+            padding: 15px; border-radius: 8px; text-align: center; font-style: italic;
+            box-shadow: 0 4px 15px rgba(233, 69, 96, 0.3);
+        }
+    </style>
+</head>
+<body>
+
+    <div id="sidebar">
+        <h2>Menú de Control</h2>
+        
+        <div class="control-group">
+            <label for="patternSelect">Tipo de Teselación:</label>
+            <select id="patternSelect">
+                <option value="irregular_rombos">Irregular Rombos (Cubo Isométrico)</option>
+                <option value="semirregular_31212">Semirregular (3.12.12)</option>
+                <option value="snub_square">Semirregular Snub (3.3.4.3.4)</option>
+                <option value="great_rhombi">Semirregular (4.6.12)</option>
+                <option value="squares">Cuadrados Regulares (4.4.4.4)</option>
+                <option value="hexagons">Hexágonos Regulares (6.6.6)</option>
+                <option value="triangles">Triángulos Regulares (3.3.3.3.3.3)</option>
+            </select>
+        </div>
+
+        <div class="control-group">
+            <label>Colores Base de las Formas:</label>
+            <div class="color-row">
+                <input type="color" id="color1" value="#ff0055" title="Color Principal (C1)">
+                <input type="color" id="color2" value="#00d2ff" title="Color Secundario (C2)">
+                <input type="color" id="color3" value="#ffdd00" title="Color Terciario (C3)">
+            </div>
+        </div>
+
+        <div class="control-group">
+            <label>Líneas (Bordes):</label>
+            <div class="color-row">
+                <input type="color" id="strokeColor" value="#000000">
+                <input type="range" id="lineWidth" min="0" max="8" step="1" value="2" title="Grosor">
+            </div>
+        </div>
+
+        <div class="control-group">
+            <label for="opacitySlider">Opacidad:</label>
+            <input type="range" id="opacitySlider" min="0.1" max="1" step="0.1" value="1">
+        </div>
+
+        <div class="control-group">
+            <label for="zoomSlider">Zoom:</label>
+            <input type="range" id="zoomSlider" min="0.3" max="4" step="0.1" value="1.2">
+        </div>
+
+        <div class="control-group">
+            <label for="rotateSlider">Giro Base (Grados):</label>
+            <input type="range" id="rotateSlider" min="0" max="360" step="0.1" value="0">
+        </div>
+
+        <div id="controlsBtn">
+            <button id="animBtn">▶ Empezar animación</button>
+            <button id="psychoBtn">🌈 Modo Psicodélico</button>
+            <button id="resetBtn">↩ Restablecer Valores</button>
+        </div>
+
+        <div class="interaction-text">
+            Arrastra el lienzo para mover. Haz clic en una forma para cambiar su color individualmente
+        </div>
+
+        <div class="author-tab">
+            <small>Diseño algorítmico por:</small><br>
+            <strong>Andrea Beatriz Ticarat</strong>
+        </div>
+    </div>
+
+    <div id="canvas-container">
+        <canvas id="tessellationCanvas"></canvas>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('tessellationCanvas');
+        const ctx = canvas.getContext('2d');
+
+        // Inputs
+        const els = {
+            pattern: document.getElementById('patternSelect'),
+            c1: document.getElementById('color1'),
+            c2: document.getElementById('color2'),
+            c3: document.getElementById('color3'),
+            stroke: document.getElementById('strokeColor'),
+            lineWidth: document.getElementById('lineWidth'),
+            opacity: document.getElementById('opacitySlider'),
+            zoom: document.getElementById('zoomSlider'),
+            rotate: document.getElementById('rotateSlider'),
+            animBtn: document.getElementById('animBtn'),
+            psychoBtn: document.getElementById('psychoBtn'),
+            resetBtn: document.getElementById('resetBtn')
+        };
+
+        const baseSize = 45;
+
+        // Variables de estado interactivo (Pan y Animación)
+        let isPanning = false;
+        let panX = 0;
+        let panY = 0;
+        let startX, startY;
+        
+        let isAnimating = false;
+        let isPsycho = false;
+        let animTime = 0;
+        let animFrameId = null;
+
+        // Estado de color individual para las formas cliqueadas
+        const individualColors = new Map();
+        
+        // Conversor HSL a HEX para el modo psicodélico
+        function hslToHex(h, s, l) {
+            l /= 100;
+            const a = s * Math.min(l, 1 - l) / 100;
+            const f = n => {
+                const k = (n + h / 30) % 12;
+                const color = l - a * Math.max(Math.min(k - 3, 9 - k, 1), -1);
+                return Math.round(255 * color).toString(16).padStart(2, '0');
+            };
+            return `#${f(0)}${f(8)}${f(4)}`;
+        }
+
+        // ==========================================
+        // FUNCIONES DE DIBUJO Y GEOMETRÍA
+        // ==========================================
+
+        function resizeCanvas() {
+            canvas.width = document.getElementById('canvas-container').clientWidth;
+            canvas.height = document.getElementById('canvas-container').clientHeight;
+            draw();
+        }
+
+        function pointInPolygon(px, py, vertices) {
+            let collision = false;
+            for (let i = 0, j = vertices.length - 1; i < vertices.length; j = i++) {
+                if (((vertices[i].y > py) != (vertices[j].y > py)) &&
+                    (px < (vertices[j].x - vertices[i].x) * (py - vertices[i].y) / (vertices[j].y - vertices[i].y) + vertices[i].x)) {
+                    collision = !collision;
+                }
+            }
+            return collision;
+        }
+
+        function drawShape(vertices, fillColor) {
+            ctx.beginPath();
+            ctx.moveTo(vertices[0].x, vertices[0].y);
+            for(let i=1; i<vertices.length; i++) ctx.lineTo(vertices[i].x, vertices[i].y);
+            ctx.closePath();
+            ctx.fillStyle = fillColor;
+            ctx.fill();
+            if(ctx.lineWidth > 0) ctx.stroke();
+        }
+
+        function getFormVertices(cx, cy, r, sides, startAngleDeg) {
+            let verts = [];
+            for(let k=0; k<sides; k++) {
+                verts.push({
+                    x: cx + r * Math.cos((startAngleDeg + k*(360/sides)) * Math.PI/180),
+                    y: cy + r * Math.sin((startAngleDeg + k*(360/sides)) * Math.PI/180)
+                });
+            }
+            return verts;
+        }
+
+        // ==========================================
+        // ALGORITMOS DE TESELACIÓN
+        // ==========================================
+
+        function drawIsometricCubes(size, maxDim, clickPos) {
+            const R = size;
+            const Ly = R * Math.sqrt(3); 
+            const Lx = R * 1.5;         
+            const nx = Math.ceil(maxDim / Lx) + 1;
+            const ny = Math.ceil(maxDim / Ly) + 1;
+            const colors = [els.c1.value, els.c2.value, els.c3.value];
+            
+            let clickedShape = null;
+
+            for (let i = -nx; i <= nx; i++) {
+                for (let j = -ny; j <= ny; j++) {
+                    let cx = i * Lx;
+                    let cy = j * Ly + (i % 2 === 0 ? 0 : Ly / 2);
+                    
+                    const vertsHex = getFormVertices(cx, cy, R, 6, 0); 
+                    const center = { x: cx, y: cy };
+
+                    const verticesTop = [center, vertsHex[1], { x: cx, y: cy + R*Math.sqrt(3) }, vertsHex[2]];
+                    const verticesLeft = [center, vertsHex[2], { x: cx - R*1.5, y: cy + R*Math.sqrt(3)/2 }, vertsHex[3]];
+                    const verticesRight = [center, vertsHex[0], { x: cx + R*1.5, y: cy + R*Math.sqrt(3)/2 }, vertsHex[1]];
+                    
+                    const forms = [
+                        { v: verticesTop, id: 0, defaultColorIdx: 0 },
+                        { v: verticesLeft, id: 1, defaultColorIdx: 1 },
+                        { v: verticesRight, id: 2, defaultColorIdx: 2 }
+                    ];
+
+                    forms.forEach((form, shapeIdx) => {
+                        const individualColorKey = `${i},${j},${shapeIdx}`;
+                        const customColorIdx = individualColors.get(individualColorKey);
+                        let fillColor = (customColorIdx !== undefined && !isPsycho) ? colors[customColorIdx] : colors[form.defaultColorIdx];
+                        
+                        drawShape(form.v, fillColor);
+
+                        if (clickPos && pointInPolygon(clickPos.x, clickPos.y, form.v)) {
+                            clickedShape = { i, j, shapeIdx, currentPaletteIdx: (customColorIdx !== undefined) ? customColorIdx : form.defaultColorIdx };
+                        }
+                    });
+                }
+            }
+            return clickedShape;
+        }
+
+        // NUEVA: Semirregular (3.12.12) - Dodecágonos y Triángulos
+        function draw31212(size, maxDim, clickPos) {
+            const R12 = size / (2 * Math.sin(15 * Math.PI / 180));
+            const A12 = size / (2 * Math.tan(15 * Math.PI / 180));
+            const L = 2 * A12; 
+            const D_tri = A12 + size * Math.sqrt(3) / 6;
+            
+            const n = Math.ceil(maxDim / L) + 1;
+            const colors = [els.c1.value, els.c2.value, els.c3.value];
+            let clickedShape = null;
+            const drawnTriangles = new Set(); 
+
+            for (let i = -n; i <= n; i++) {
+                for (let j = -n; j <= n; j++) {
+                    let cx = i * L + j * L / 2;
+                    let cy = j * L * Math.sqrt(3) / 2;
+                    
+                    // Dodecágono Central
+                    const vertsDodec = getFormVertices(cx, cy, R12, 12, 15);
+                    const individualColorKeyDodec = `${i},${j},dodec`;
+                    const customColorIdxDodec = individualColors.get(individualColorKeyDodec);
+                    let fillColorDodec = (customColorIdxDodec !== undefined && !isPsycho) ? colors[customColorIdxDodec] : colors[0];
+                    
+                    drawShape(vertsDodec, fillColorDodec);
+                    if (clickPos && pointInPolygon(clickPos.x, clickPos.y, vertsDodec)) {
+                        clickedShape = { i, j, shapeIdx: 'dodec', currentPaletteIdx: (customColorIdxDodec !== undefined) ? customColorIdxDodec : 0 };
+                    }
+
+                    // 6 Triángulos alrededor
+                    for (let k = 0; k < 6; k++) {
+                        let a = (k * 60 + 30) * Math.PI / 180;
+                        let triCx = cx + D_tri * Math.cos(a);
+                        let triCy = cy + D_tri * Math.sin(a);
+                        
+                        // ID absoluto basado en coordenadas para deduplicar triángulos superpuestos (vórtices compartidos)
+                        let triKeyX = triCx.toFixed(1);
+                        let triKeyY = triCy.toFixed(1);
+                        let triAbsoluteID = `${triKeyX}_${triKeyY}`;
+                        
+                        if (!drawnTriangles.has(triAbsoluteID)) {
+                            drawnTriangles.add(triAbsoluteID);
+                            
+                            const vertsTri = getFormVertices(triCx, triCy, size / Math.sqrt(3), 3, k * 60 + 30);
+                            const individualColorKeyTri = `${triKeyX},${triKeyY},tri`;
+                            const customColorIdxTri = individualColors.get(individualColorKeyTri);
+                            let fillColorTri = (customColorIdxTri !== undefined && !isPsycho) ? colors[customColorIdxTri] : colors[1];
+                            
+                            drawShape(vertsTri, fillColorTri);
+                            if (clickPos && pointInPolygon(clickPos.x, clickPos.y, vertsTri)) {
+                                clickedShape = { i: triKeyX, j: triKeyY, shapeIdx: 'tri', currentPaletteIdx: (customColorIdxTri !== undefined) ? customColorIdxTri : 1 };
+                            }
+                        }
+                    }
+                }
+            }
+            return clickedShape;
+        }
+
+        function draw33434(size, maxDim, clickPos) {
+            const r = size * Math.SQRT1_2, step = 2 * size * Math.cos(15*Math.PI/180);
+            const n = Math.ceil(maxDim / step) + 1;
+            const colors = [els.c1.value, els.c2.value, els.c3.value];
+            let clickedShape = null;
+
+            for (let i = -n; i <= n; i++) {
+                for (let j = -n; j <= n; j++) {
+                    let cx = i * step, cy = j * step;
+                    
+                    const vertsSqMain = getFormVertices(cx, cy, r, 4, 60);
+                    const individualColorKeySqMain = `${i},${j},sqMain`;
+                    const customColorIdxSqMain = individualColors.get(individualColorKeySqMain);
+                    let fillColorSqMain = (customColorIdxSqMain !== undefined && !isPsycho) ? colors[customColorIdxSqMain] : colors[0];
+                    drawShape(vertsSqMain, fillColorSqMain);
+                    if (clickPos && pointInPolygon(clickPos.x, clickPos.y, vertsSqMain)) {
+                        clickedShape = { i, j, shapeIdx: 'sqMain', currentPaletteIdx: (customColorIdxSqMain !== undefined) ? customColorIdxSqMain : 0 };
+                    }
+
+                    let s_ij = getFormVertices(cx, cy, r, 4, 60);
+                    let s_r = getFormVertices(cx + step, cy, r, 4, 60);
+                    let s_t = getFormVertices(cx, cy + step, r, 4, 60);
+                    
+                    const forms = [
+                        { v: [s_ij[3], s_ij[0], s_r[1]], id: 'rh1', defaultColorIdx: 1 }, 
+                        { v: [s_ij[3], s_r[1], s_r[2]], id: 'sq1', defaultColorIdx: 2 }, 
+                        { v: [s_ij[0], s_ij[1], s_t[2]], id: 'sq2', defaultColorIdx: 2 }, 
+                        { v: [s_ij[0], s_t[2], s_t[3]], id: 'rh2', defaultColorIdx: 1 }  
+                    ];
+
+                    forms.forEach((form) => {
+                        const individualColorKey = `${i},${j},${form.id}`;
+                        const customColorIdx = individualColors.get(individualColorKey);
+                        let fillColor = (customColorIdx !== undefined && !isPsycho) ? colors[customColorIdx] : colors[form.defaultColorIdx];
+                        
+                        drawShape(form.v, fillColor);
+
+                        if (clickPos && pointInPolygon(clickPos.x, clickPos.y, form.v)) {
+                            clickedShape = { i, j, shapeIdx: form.id, currentPaletteIdx: (customColorIdx !== undefined) ? customColorIdx : form.defaultColorIdx };
+                        }
+                    });
+                }
+            }
+            return clickedShape;
+        }
+
+        function draw4612(size, maxDim, clickPos) {
+            const R12 = size / (2 * Math.sin(15 * Math.PI/180)); 
+            const L = size * (3 + Math.sqrt(3)); 
+            const n = Math.ceil(maxDim / L) + 1;
+            const colors = [els.c1.value, els.c2.value, els.c3.value];
+            let clickedShape = null;
+
+            const d_sq = size / (2 * Math.tan(15 * Math.PI/180)) + size/2;
+            const d_hex = size / (2 * Math.tan(15 * Math.PI/180)) + size * Math.sqrt(3)/2;
+
+            for (let i = -n; i <= n; i++) {
+                for (let j = -n; j <= n; j++) {
+                    let cx = i * L + j * L / 2, cy = j * L * Math.sqrt(3) / 2;
+                    
+                    const vertsDodec = getFormVertices(cx, cy, R12, 12, 15);
+                    const individualColorKeyDodec = `${i},${j},dodec`;
+                    const customColorIdxDodec = individualColors.get(individualColorKeyDodec);
+                    let fillColorDodec = (customColorIdxDodec !== undefined && !isPsycho) ? colors[customColorIdxDodec] : colors[0]; 
+                    drawShape(vertsDodec, fillColorDodec);
+                    if (clickPos && pointInPolygon(clickPos.x, clickPos.y, vertsDodec)) {
+                        clickedShape = { i, j, shapeIdx: 'dodec', currentPaletteIdx: (customColorIdxDodec !== undefined) ? customColorIdxDodec : 0 };
+                    }
+                    
+                    for (let k = 0; k < 6; k++) {
+                        let a = (k * 60) * Math.PI / 180;
+                        let sqCx = cx + d_sq * Math.cos(a), sqCy = cy + d_sq * Math.sin(a);
+                        const vertsSq = getFormVertices(sqCx, sqCy, size * Math.SQRT1_2, 4, 45 + k * 60);
+                        const individualColorKeySq = `${i},${j},sq${k}`;
+                        const customColorIdxSq = individualColors.get(individualColorKeySq);
+                        let fillColorSq = (customColorIdxSq !== undefined && !isPsycho) ? colors[customColorIdxSq] : colors[1]; 
+                        drawShape(vertsSq, fillColorSq);
+                        if (clickPos && pointInPolygon(clickPos.x, clickPos.y, vertsSq)) {
+                            clickedShape = { i, j, shapeIdx: `sq${k}`, currentPaletteIdx: (customColorIdxSq !== undefined) ? customColorIdxSq : 1 };
+                        }
+                    }
+
+                    for (let k = 0; k < 6; k++) {
+                        let a = (k * 60 + 30) * Math.PI / 180;
+                        let hexCx = cx + d_hex * Math.cos(a), hexCy = cy + d_hex * Math.sin(a);
+                        const vertsHex = getFormVertices(hexCx, hexCy, size, 6, k * 60);
+                        const individualColorKeyHex = `${i},${j},hex${k}`;
+                        const customColorIdxHex = individualColors.get(individualColorKeyHex);
+                        let fillColorHex = (customColorIdxHex !== undefined && !isPsycho) ? colors[customColorIdxHex] : colors[2]; 
+                        drawShape(vertsHex, fillColorHex);
+                        if (clickPos && pointInPolygon(clickPos.x, clickPos.y, vertsHex)) {
+                            clickedShape = { i, j, shapeIdx: `hex${k}`, currentPaletteIdx: (customColorIdxHex !== undefined) ? customColorIdxHex : 2 };
+                        }
+                    }
+                }
+            }
+            return clickedShape;
+        }
+
+        function drawSquares(size, maxDim) {
+            const n = Math.ceil(maxDim / size) + 1;
+            const colors = [els.c1.value, els.c2.value];
+            for (let i = -n; i <= n; i++) {
+                for (let j = -n; j <= n; j++) {
+                    const verts = getFormVertices(i * size, j * size, size * Math.SQRT1_2, 4, 45);
+                    const color = (i+j)%2 === 0 ? colors[0] : colors[1];
+                    drawShape(verts, color);
+                }
+            }
+        }
+        
+        function drawHexagons(size, maxDim) {
+            const Ly = size * Math.sqrt(3), Lx = size * 1.5, nx = Math.ceil(maxDim / Lx) + 1, ny = Math.ceil(maxDim / Ly) + 1;
+            const colors = [els.c1.value, els.c2.value, els.c3.value];
+            for (let i = -nx; i <= nx; i++) {
+                for (let j = -ny; j <= ny; j++) {
+                    let cx = i * Lx, cy = j * Ly + (i % 2 === 0 ? 0 : Ly / 2);
+                    const verts = getFormVertices(cx, cy, size, 6, 0);
+                    const colIdx = Math.abs(i+j)%3;
+                    drawShape(verts, colors[colIdx]);
+                }
+            }
+        }
+        
+        function drawTriangles(size, maxDim) {
+            const h = size * Math.sqrt(3) / 2, nx = Math.ceil(maxDim / size) + 1, ny = Math.ceil(maxDim / h) + 1;
+            const colors = [els.c1.value, els.c2.value];
+            for (let i = -nx; i <= nx; i++) {
+                for (let j = -ny; j <= ny; j++) {
+                    let x = i * size + (j % 2 === 0 ? 0 : size / 2), y = j * h;
+                    drawShape([{x: x, y: y}, {x: x + size, y: y}, {x: x + size/2, y: y - h}], colors[0]);
+                    drawShape([{x: x, y: y}, {x: x + size, y: y}, {x: x + size/2, y: y + h}], colors[1]);
+                }
+            }
+        }
+
+        // ==========================================
+        // MOTOR DE RENDERIZADO PRINCIPAL Y ANIMACIÓN
+        // ==========================================
+        
+        function draw(clickPos = null) {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            const zoom = parseFloat(els.zoom.value);
+            const angle = parseFloat(els.rotate.value);
+            const pattern = els.pattern.value;
+            
+            ctx.save();
+            ctx.globalAlpha = parseFloat(els.opacity.value); // Opacidad global
+            
+            ctx.translate(canvas.width / 2 + panX, canvas.height / 2 + panY);
+            ctx.scale(zoom, zoom);
+            ctx.rotate(angle * Math.PI / 180);
+            
+            ctx.strokeStyle = els.stroke.value;
+            ctx.lineWidth = parseInt(els.lineWidth.value);
+            ctx.lineJoin = 'round';
+
+            const maxDimension = Math.max(canvas.width, canvas.height) * 3 / zoom;
+            
+            let clickedShapeData = null;
+
+            if (pattern === 'irregular_rombos') clickedShapeData = drawIsometricCubes(baseSize, maxDimension, clickPos);
+            else if (pattern === 'semirregular_31212') clickedShapeData = draw31212(baseSize, maxDimension, clickPos);
+            else if (pattern === 'snub_square') clickedShapeData = draw33434(baseSize, maxDimension, clickPos);
+            else if (pattern === 'great_rhombi') clickedShapeData = draw4612(baseSize, maxDimension, clickPos);
+            else if (pattern === 'squares') drawSquares(baseSize, maxDimension);
+            else if (pattern === 'hexagons') drawHexagons(baseSize, maxDimension);
+            else if (pattern === 'triangles') drawTriangles(baseSize, maxDimension);
+
+            ctx.restore();
+            
+            return clickedShapeData;
+        }
+
+        function startAnimationLoop() {
+            if (!animFrameId) {
+                const loop = () => {
+                    if (!isAnimating && !isPsycho) {
+                        animFrameId = null;
+                        return;
+                    }
+                    if(isAnimating) {
+                        els.rotate.value = (parseFloat(els.rotate.value) + 0.3) % 360;
+                    }
+                    if(isPsycho) {
+                        animTime = (animTime + 1) % 360;
+                        els.c1.value = hslToHex(animTime, 100, 50);
+                        els.c2.value = hslToHex((animTime + 120) % 360, 100, 50);
+                        els.c3.value = hslToHex((animTime + 240) % 360, 100, 50);
+                    }
+                    draw();
+                    animFrameId = requestAnimationFrame(loop);
+                };
+                animFrameId = requestAnimationFrame(loop);
+            }
+        }
+
+        // ==========================================
+        // MANEJADORES DE EVENTOS
+        // ==========================================
+
+        Object.values(els).forEach(el => {
+            if(el.tagName === 'INPUT' || el.tagName === 'SELECT') {
+                el.addEventListener('input', () => draw());
+            }
+        });
+
+        canvas.addEventListener('mousedown', (e) => {
+            isPanning = true; startX = e.offsetX - panX; startY = e.offsetY - panY;
+            canvas.style.cursor = 'grabbing';
+        });
+        canvas.addEventListener('mousemove', (e) => {
+            if (isPanning) {
+                panX = e.offsetX - startX; panY = e.offsetY - startY;
+                if (!isAnimating && !isPsycho) draw();
+            }
+        });
+        window.addEventListener('mouseup', () => {
+            isPanning = false; canvas.style.cursor = 'crosshair';
+        });
+
+        canvas.addEventListener('click', (e) => {
+            if (isPanning || isPsycho) return; // Si está arrastrando o en modo psicodélico global, omitir color individual
+            const rect = canvas.getBoundingClientRect();
+            const clickX = e.clientX - rect.left, clickY = e.clientY - rect.top;
+            
+            const zoom = parseFloat(els.zoom.value), angle = parseFloat(els.rotate.value) * Math.PI / 180;
+            let mx = clickX - canvas.width / 2 - panX, my = clickY - canvas.height / 2 - panY;
+            mx /= zoom; my /= zoom;
+            let worldX = mx * Math.cos(-angle) - my * Math.sin(-angle), worldY = mx * Math.sin(-angle) + my * Math.cos(-angle);
+            
+            const clickedShape = draw({ x: worldX, y: worldY });
+
+            if (clickedShape) {
+                const { i, j, shapeIdx, currentPaletteIdx } = clickedShape;
+                const individualColorKey = `${i},${j},${shapeIdx}`;
+                
+                const nextPaletteIdx = (currentPaletteIdx + 1) % 3;
+                individualColors.set(individualColorKey, nextPaletteIdx);
+                draw();
+            }
+        });
+
+        // Controles Extra
+        els.animBtn.addEventListener('click', () => {
+            isAnimating = !isAnimating;
+            els.animBtn.textContent = isAnimating ? "⏸ Detener animación" : "▶ Empezar animación";
+            els.animBtn.style.backgroundColor = isAnimating ? "#ff5c77" : "";
+            if (isAnimating) startAnimationLoop();
+        });
+
+        els.psychoBtn.addEventListener('click', () => {
+            isPsycho = !isPsycho;
+            els.psychoBtn.style.backgroundColor = isPsycho ? "#8a2be2" : ""; 
+            if (isPsycho) startAnimationLoop();
+            else draw(); // redibujo estático al apagar
+        });
+
+        els.resetBtn.addEventListener('click', () => {
+            els.zoom.value = 1.2; els.rotate.value = 0; els.opacity.value = 1;
+            individualColors.clear(); panX = 0; panY = 0; els.pattern.value = 'irregular_rombos';
+            
+            isAnimating = false;
+            els.animBtn.textContent = "▶ Empezar animación";
+            els.animBtn.style.backgroundColor = "";
+            
+            isPsycho = false;
+            els.psychoBtn.style.backgroundColor = "";
+            
+            els.c1.value = "#ff0055"; els.c2.value = "#00d2ff"; els.c3.value = "#ffdd00";
+            draw();
+        });
+
+        resizeCanvas();
+        window.addEventListener('resize', resizeCanvas);
+    </script>
+</body>
+</html>
